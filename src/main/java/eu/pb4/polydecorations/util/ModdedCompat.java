@@ -57,6 +57,7 @@ import java.util.stream.Stream;
 public class ModdedCompat {
     private static final PackLocationInfo PACK_LOCATION_INFO = new PackLocationInfo("$polydecorations", Component.literal("PolyDecorations Dynamic Compat Data"), PackSource.BUILT_IN, Optional.empty());
     private static PackResources resources = null;
+    private static final Map<String, List<Pair<Identifier, IoSupplier<InputStream>>>> resourceCache = new HashMap<>();
 
     public static void detect() {
         WoodType.values().forEach(WoodUtil::addModded);
@@ -226,10 +227,10 @@ public class ModdedCompat {
         }*/
 
 
-        resources = new VirtualPackResources(map, new HashMap<>());
+        resources = new VirtualPackResources(map);
     }
 
-    private record VirtualPackResources(Map<String, byte[]> data, Map<String, List<Pair<Identifier, IoSupplier<InputStream>>>> cache) implements PackResources {
+    private record VirtualPackResources(Map<String, byte[]> data) implements PackResources {
         @Override
         public @Nullable IoSupplier<InputStream> getRootResource(String... parts) {
             var path = String.join("/", parts);
@@ -245,7 +246,7 @@ public class ModdedCompat {
         @Override
         public void listResources(PackType packType, String namespace, String directory, ResourceOutput output) {
             var path = packType.getDirectory() + "/" + namespace + "/" + directory + "/";
-            var list = cache.get(path);
+            var list = resourceCache.get(path);
             if (list != null) {
                 list.forEach(x -> output.accept(x.getFirst(), x.getSecond()));
                 return;
@@ -265,7 +266,7 @@ public class ModdedCompat {
                 finalList.add(new Pair<>(identifier, data));
             });
 
-            this.cache.put(path, list);
+            resourceCache.put(path, list);
         }
 
         @Override
