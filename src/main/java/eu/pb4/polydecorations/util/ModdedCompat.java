@@ -14,22 +14,17 @@ import eu.pb4.polydecorations.mixin.LanguageAccessor;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.polymer.resourcepack.api.ResourcePackBuilder;
 import eu.pb4.polymer.resourcepack.extras.api.format.atlas.AtlasAsset;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.datagen.v1.recipe.FabricRecipeOutput;
 import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.advancements.triggers.CriteriaTriggers;
-import net.minecraft.advancements.triggers.ImpossibleTrigger;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BootstrapRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.LootTableSubProvider;
-import net.minecraft.data.recipes.RecipeBuilder;
-import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
@@ -46,6 +41,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.storage.loot.LootTable;
 import nl.theepicblock.resourcelocatorapi.ResourceLocatorApi;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
@@ -127,6 +123,14 @@ public class ModdedCompat {
         builder.addData("assets/polydecorations/lang/en_us.json", json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    private static <T> Registry<T> registryFromLookup(HolderLookup.RegistryLookup<T> lookup) {
+        if (lookup instanceof Registry<T> reg) {
+            return reg;
+        } else {
+            return new RegistryLookupWrapper<>(lookup);
+        }
+    }
+
     private static void setupData() {
         var map = new HashMap<String, byte[]>();
         var registryAccess = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
@@ -161,7 +165,43 @@ public class ModdedCompat {
         });
 
         advancements.entries().forEach((key, val) -> {
-            map.put("data/" + key.identifier().getNamespace() + "/advancement/" + key.identifier().getPath() + ".json", Advancement.CODEC.encodeStart(ops, val).getOrThrow().toString().getBytes(StandardCharsets.UTF_8));
+            map.put(
+                    "data/" + key.identifier().getNamespace() + "/advancement/" + key.identifier().getPath() + ".json",
+                    Advancement.CODEC.encodeStart(
+                            RegistryOps.create(
+                                    JsonOps.INSTANCE,
+                                    new RegistryAccess() {
+                                        @Override
+                                        public <E> @NonNull Optional<Registry<E>> lookup(
+                                                @NonNull ResourceKey<? extends Registry<? extends E>> registryKey
+                                        ) {
+                                            try {
+                                                return Optional.of(registryFromLookup(
+                                                        (HolderLookup.RegistryLookup<E>) recipes.lookup(registryKey)));
+                                            } catch (Throwable e) {
+                                                return Optional.empty();
+                                            }
+                                        }
+
+                                        private <T> RegistryEntry<T> entry(HolderLookup.RegistryLookup<T> lookup) {
+                                            //noinspection unchecked
+                                            return new RegistryEntry<>(
+                                                    (ResourceKey<? extends Registry<T>>) lookup.key(),
+                                                    (Registry<T>) lookup
+                                            );
+                                        }
+
+                                        @Override
+                                        public @NonNull Stream<RegistryEntry<?>> registries() {
+                                            return Stream.concat(
+                                                    recipes.registries.listRegistries(),
+                                                    Stream.of(recipes.entryLookup)
+                                            ).map(this::entry);
+                                        }
+                                    }
+                            ), val
+                    ).getOrThrow().toString().getBytes(StandardCharsets.UTF_8)
+            );
         });
 
         var list = new ArrayList<TagEntry>();
