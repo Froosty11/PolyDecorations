@@ -143,7 +143,10 @@ public class ModdedCompat {
         var ops = RegistryOps.create(JsonOps.INSTANCE, new HolderGetter.Provider() {
             @Override
             public <T> Optional<? extends HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
-                return Optional.of((HolderGetter<T>) recipes.entryLookup);
+                if (recipes.registryKey.equals(key)) {
+                    return Optional.of((HolderGetter<T>) recipes.entryLookup);
+                }
+                return registryAccess.lookup(key);
             }
         });
 
