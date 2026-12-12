@@ -25,6 +25,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -72,21 +73,21 @@ public class DecorationsBlocks {
     public static final PolymerCampfireBlock COPPER_CAMPFIRE = DecorationsFeature.COPPER_CAMPFIRE.isEnabled() ? register("copper_campfire", Blocks.CAMPFIRE, (settings, block) -> new PolymerCampfireBlock(true, 1, settings)) : null;
 
     public static final GlobeBlock GLOBE = DecorationsFeature.GLOBE.isEnabled() ? register("globe", BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion(), GlobeBlock::new) : null;
-    public static final RopeBlock ROPE = DecorationsFeature.ROPE.isEnabled() ? register("rope", BlockBehaviour.Properties.of().strength(1f).sound(SoundType.COBWEB).instabreak().noOcclusion(), RopeBlock::new) : null;
+    public static final RopeBlock ROPE = DecorationsFeature.ROPE.isEnabled() ? register("rope", BlockBehaviour.Properties.of().strength(1f).sound(BlockSoundSets.COBWEB).instabreak().noOcclusion(), RopeBlock::new) : null;
     public static final DisplayCaseBlock DISPLAY_CASE = DecorationsFeature.DISPLAY_CASE.isEnabled() ? register("display_case", BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).noOcclusion(), DisplayCaseBlock::new) : null;
     public static final WindChimeBlock WIND_CHIME = DecorationsFeature.WIND_CHIME.isEnabled() ? register("wind_chime", BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).noOcclusion(), WindChimeBlock::new) : null;
     public static final TrashCanBlock TRASHCAN = DecorationsFeature.TRASHCAN.isEnabled() ? register("trashcan", settings -> new TrashCanBlock(settings
-            .mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.LANTERN).noOcclusion())) : null;
+            .mapColor(MapColor.METAL).strength(3.5F).sound(BlockSoundSets.LANTERN).noOcclusion())) : null;
 
     public static final PickableItemContainerBlock BASKET = DecorationsFeature.BASKET.isEnabled() ? register("basket", settings -> new BasketBlock(settings
             .mapColor(MapColor.WOOD).strength(0.5F)
             .ignitedByLava()
-            .sound(SoundType.SCAFFOLDING).noOcclusion())) : null;
+            .sound(BlockSoundSets.SCAFFOLDING).noOcclusion())) : null;
 
     public static final PickableItemContainerBlock CARDBOARD_BOX = DecorationsFeature.CARDBOARD_BOX.isEnabled() ? register("cardboard_box", settings -> new PickableItemContainerBlock(settings
             .mapColor(MapColor.WOOD).strength(0.4F)
             .ignitedByLava()
-            .sound(DecorationsSoundEvents.CARDBOARD).noOcclusion(), DecorationsSoundEvents.CARDBOARD_BOX_OPEN, DecorationsSoundEvents.CARDBOARD_BOX_CLOSE)) : null;
+            .sound(DecorationsBlockSoundSets.CARDBOARD).noOcclusion(), DecorationsSoundEvents.CARDBOARD_BOX_OPEN, DecorationsSoundEvents.CARDBOARD_BOX_CLOSE)) : null;
 
     public static final LargeFlowerPotBlock LARGE_FLOWER_POT = DecorationsFeature.FLOWER_POTS.isEnabled() ? register("large_flower_pot", settings -> new LargeFlowerPotBlock(settings
             .mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASEDRUM).strength(1.25F).noOcclusion())) : null;
@@ -223,7 +224,8 @@ public class DecorationsBlocks {
       }
 
       for (var b : l) {
-          map.put(b, register(BuiltInRegistries.BLOCK.getKey(b).getPath() + "_sign_post", (s) -> new AttachedSignPostBlock(s, b, 8)));
+           map.put(b, register(BuiltInRegistries.BLOCK.getKey(b).getPath() + "_sign_post", b,
+                   (settings, block) -> new AttachedSignPostBlock(settings, block, 8)));
       }
       return map;
     });
