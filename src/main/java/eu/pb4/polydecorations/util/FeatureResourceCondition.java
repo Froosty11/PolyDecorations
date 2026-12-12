@@ -7,8 +7,9 @@ import eu.pb4.polydecorations.DecorationsFeature;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.RegistryOps;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import static eu.pb4.polydecorations.ModInit.id;
 
@@ -35,7 +36,7 @@ public record FeatureResourceCondition(DecorationsFeature feature) implements Re
     }
 
     @Override
-    public boolean test(@Nullable RegistryOps.RegistryInfoLookup registryInfo) {
+    public boolean test(HolderGetter.@Nullable Provider registryInfo) {
         return this.feature.isEnabled();
     }
 }
